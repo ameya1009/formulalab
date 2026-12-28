@@ -1,4 +1,4 @@
-# FormulaLab
+﻿# FormulaLab
 
 Cosmetic and personal-care formulation research platform with strict provenance, deterministic physical/chemical science, honest uncertainty-aware ML, and regulatory compliance checks.
 
@@ -18,3 +18,6 @@ python -m venv .venv
 pip install -e ".[dev]"
 pytest
 ```
+
+> **Live Deployment:** [https://formulalab-web.vercel.app](https://formulalab-web.vercel.app)
+
