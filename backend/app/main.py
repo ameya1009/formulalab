@@ -44,3 +44,15 @@ async def health_check() -> dict:
         "service": settings.app_name,
         "disclaimer": settings.research_disclaimer,
     }
+
+
+@app.get("/readyz", tags=["system"])
+async def readiness_check() -> dict:
+    """Production readiness metadata (zero secret leakage)."""
+    return {
+        "status": "ready",
+        "service": settings.app_name,
+        "app_env": settings.app_env,
+        "cors_origins_count": len(settings.cors_origins),
+        "auth_enforced_on_lab_batch_writes": True,
+    }

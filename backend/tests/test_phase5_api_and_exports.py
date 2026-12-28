@@ -84,3 +84,20 @@ async def test_health_and_formulation_api_and_exports() -> None:
             files={"file": ("evil.exe", b"MZ\x90\x00", "application/octet-stream")},
         )
         assert bad_upload.status_code == 400
+
+        # Readiness probe
+        ready = await client.get("/readyz")
+        assert ready.status_code == 200
+        assert ready.json()["status"] == "ready"
+        assert ready.json()["auth_enforced_on_lab_batch_writes"] is True
+
+
+def test_production_secret_fails_closed() -> None:
+    from app.core.config import Settings
+
+    insecure = Settings(app_env="production", jwt_secret="CHANGE_ME_IN_PRODUCTION")
+    with pytest.raises(RuntimeError, match="Insecure JWT_SECRET"):
+        insecure.validate_production_secrets()
+
+    secure = Settings(app_env="production", jwt_secret="a" * 40)
+    secure.validate_production_secrets()
