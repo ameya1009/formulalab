@@ -1,0 +1,53 @@
+Metadata-Version: 2.4
+Name: formulalab
+Version: 0.1.0
+Summary: Cosmetic and personal-care formulation research platform with strict provenance and deterministic science.
+Requires-Python: >=3.12
+Description-Content-Type: text/markdown
+Requires-Dist: fastapi>=0.115.0
+Requires-Dist: uvicorn[standard]>=0.32.0
+Requires-Dist: pydantic>=2.9.0
+Requires-Dist: pydantic-settings>=2.6.0
+Requires-Dist: sqlalchemy[asyncio]>=2.0.35
+Requires-Dist: asyncpg>=0.30.0
+Requires-Dist: psycopg[binary]>=3.2.0
+Requires-Dist: alembic>=1.14.0
+Requires-Dist: httpx>=0.27.2
+Requires-Dist: redis>=5.2.0
+Requires-Dist: celery>=5.4.0
+Requires-Dist: pandas>=2.2.3
+Requires-Dist: openpyxl>=3.1.5
+Requires-Dist: python-multipart>=0.0.12
+Requires-Dist: scikit-learn>=1.5.2
+Requires-Dist: scipy>=1.14.1
+Requires-Dist: optuna>=4.1.0
+Requires-Dist: reportlab>=4.2.5
+Requires-Dist: pyjwt>=2.10.0
+Requires-Dist: passlib[bcrypt]>=1.7.4
+Provides-Extra: dev
+Requires-Dist: pytest>=8.3.0; extra == "dev"
+Requires-Dist: pytest-asyncio>=0.24.0; extra == "dev"
+Requires-Dist: aiosqlite>=0.20.0; extra == "dev"
+Requires-Dist: ruff>=0.7.0; extra == "dev"
+Requires-Dist: mypy>=1.13.0; extra == "dev"
+
+# FormulaLab
+
+Cosmetic and personal-care formulation research platform with strict provenance, deterministic physical/chemical science, honest uncertainty-aware ML, and regulatory compliance checks.
+
+> **Research Notice**: Predictions are research support and do not replace stability testing, preservative challenge testing, safety assessment by a qualified assessor, or regulatory compliance review.
+
+## Phase 1 (Data Model, Ingredient Database & Source Ingestion)
+
+### Quickstart (Docker Compose)
+```bash
+docker compose up --build
+```
+
+### Local Development (Python 3.12+)
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -e ".[dev]"
+pytest
+```
