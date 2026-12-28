@@ -1,6 +1,7 @@
 """FormulaLab FastAPI application entrypoint."""
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.auth import router as auth_router
 from app.api.routes.exports import router as exports_router
@@ -9,6 +10,8 @@ from app.api.routes.ingredients import router as ingredients_router
 from app.api.routes.ml_and_batches import router as ml_router
 from app.core.config import settings
 
+settings.validate_production_secrets()
+
 app = FastAPI(
     title=settings.app_name,
     version="0.1.0",
@@ -16,6 +19,14 @@ app = FastAPI(
         "Cosmetic and personal-care formulation research platform. "
         + settings.research_disclaimer
     ),
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 app.include_router(auth_router, prefix="/api/v1")

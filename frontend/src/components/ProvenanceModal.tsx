@@ -21,7 +21,7 @@ export function ProvenanceModal({ title, provenance, onClose }: ProvenanceModalP
           <button
             onClick={onClose}
             aria-label="Close provenance modal"
-            className="rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="h-4 w-4" />
           </button>
@@ -35,8 +35,19 @@ export function ProvenanceModal({ title, provenance, onClose }: ProvenanceModalP
             <div>
               <dt className="text-xs text-slate-500">Source URL / DOI</dt>
               <dd className="flex items-center gap-1 break-all text-sky-600 dark:text-sky-400">
-                <span>{provenance.source_url_or_doi}</span>
-                <ExternalLink className="h-3 w-3 shrink-0" />
+                {provenance.source_url_or_doi.startsWith('http') ? (
+                  <a
+                    href={provenance.source_url_or_doi}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 hover:underline"
+                  >
+                    <span>{provenance.source_url_or_doi}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <span>{provenance.source_url_or_doi}</span>
+                )}
               </dd>
             </div>
             <div className="grid grid-cols-2 gap-3">

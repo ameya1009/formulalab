@@ -21,12 +21,26 @@ class Settings(BaseSettings):
     source_cache_ttl_seconds: int = 604800  # 7 days
     jwt_secret: str = "CHANGE_ME_IN_PRODUCTION"
     jwt_algorithm: str = "HS256"
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://formulalab-web.vercel.app",
+    ]
 
     research_disclaimer: str = (
         "Research support only. Predictions do not replace physical stability testing, "
         "preservative challenge testing, qualified toxicological safety assessment, or "
         "formal regulatory compliance review."
     )
+
+    def validate_production_secrets(self) -> None:
+        """Fail closed if insecure default JWT secrets are used in production."""
+        if self.app_env.lower() == "production" and (
+            self.jwt_secret == "CHANGE_ME_IN_PRODUCTION" or len(self.jwt_secret) < 32
+        ):
+            raise RuntimeError(
+                "Insecure JWT_SECRET in production: set a random secret of at least 32 characters."
+            )
 
 
 settings = Settings()

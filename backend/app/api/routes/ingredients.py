@@ -169,13 +169,32 @@ async def add_regulatory_rule(
     return RegulatoryRuleOut.model_validate(rule)
 
 
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
+
+
+async def _read_bounded_upload(file: UploadFile, allowed_exts: tuple[str, ...]) -> bytes:
+    filename = (file.filename or "").lower()
+    if not filename.endswith(allowed_exts):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported file type. Allowed: {', '.join(allowed_exts)}",
+        )
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"Upload exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.",
+        )
+    return content
+
+
 @router.post("/bulk-import", response_model=BulkImportSummary)
 async def bulk_import_ingredients(
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
 ) -> BulkImportSummary:
     """Bulk-import user-supplied ingredients and properties from CSV or XLSX."""
-    content = await file.read()
+    content = await _read_bounded_upload(file, (".csv", ".xlsx"))
     svc = IngredientService(db)
     summary = await svc.bulk_import_table(content, file.filename or "upload.csv")
     await db.commit()
@@ -188,7 +207,7 @@ async def ingest_cosing_csv(
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Import an official EU CosIng CSV export with full EC provenance."""
-    content = await file.read()
+    content = await _read_bounded_upload(file, (".csv",))
     svc = IngredientService(db)
     res = await import_cosing_csv(svc, content)
     await db.commit()

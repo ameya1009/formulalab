@@ -1,11 +1,13 @@
 """JWT authentication, workspace creation, and audit logging routes."""
 
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from passlib.context import CryptContext
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,13 +17,14 @@ from app.models.auth import AuditLog, User, Workspace, WorkspaceMember
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 class RegisterRequest(BaseModel):
     email: EmailStr
-    full_name: str
-    password: str
-    workspace_name: str = "My Lab Workspace"
+    full_name: str = Field(..., min_length=1, max_length=200)
+    password: str = Field(..., min_length=10, max_length=128)
+    workspace_name: str = Field(default="My Lab Workspace", min_length=1, max_length=200)
 
 
 class LoginRequest(BaseModel):
@@ -29,9 +32,45 @@ class LoginRequest(BaseModel):
     password: str
 
 
-def create_access_token(sub: str) -> str:
-    exp = datetime.now(UTC) + timedelta(hours=24)
+def create_access_token(sub: str, ttl_hours: int = 8) -> str:
+    exp = datetime.now(UTC) + timedelta(hours=ttl_hours)
     return jwt.encode({"sub": sub, "exp": exp}, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+
+
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """Validate Bearer JWT and return the authenticated User."""
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
+    try:
+        payload = jwt.decode(credentials.credentials, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+        user_id = uuid.UUID(str(payload.get("sub", "")))
+    except (jwt.PyJWTError, ValueError) as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token.") from exc
+
+    res = await db.execute(select(User).where(User.id == user_id))
+    user = res.scalar_one_or_none()
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found.")
+    return user
+
+
+async def require_workspace_member(
+    workspace_id: uuid.UUID,
+    user: User,
+    db: AsyncSession,
+) -> None:
+    """Enforce tenant isolation by verifying workspace membership."""
+    res = await db.execute(
+        select(WorkspaceMember).where(
+            WorkspaceMember.workspace_id == workspace_id,
+            WorkspaceMember.user_id == user.id,
+        )
+    )
+    if res.scalar_one_or_none() is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a member of this workspace.")
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)

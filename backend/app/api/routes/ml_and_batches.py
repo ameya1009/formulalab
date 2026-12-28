@@ -8,10 +8,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.routes.auth import get_current_user, require_workspace_member
 from app.api.routes.formulations import CandidateOptionInput
 from app.core.config import settings
 from app.core.database import get_db
 from app.ml.optimizer import run_multi_objective_bo
+from app.models.auth import User
 from app.models.formulation import LabBatch, MLModelArtifact
 from app.science.search import RoleCandidateOption
 
@@ -38,8 +40,14 @@ class BORequest(BaseModel):
 
 
 @router.post("/lab-batches", status_code=201)
-async def log_lab_batch(payload: LabBatchCreate, db: AsyncSession = Depends(get_db)) -> dict:
-    """Log real measured lab/OEM batch results."""
+async def log_lab_batch(
+    payload: LabBatchCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Log real measured lab/OEM batch results (authenticated + tenant-scoped)."""
+    if payload.workspace_id is not None:
+        await require_workspace_member(payload.workspace_id, current_user, db)
     batch = LabBatch(
         workspace_id=payload.workspace_id,
         formulation_candidate_id=payload.formulation_candidate_id,
@@ -49,6 +57,7 @@ async def log_lab_batch(payload: LabBatchCreate, db: AsyncSession = Depends(get_
         shear_rate_s=payload.shear_rate_s,
         stability_notes=payload.stability_notes,
         panel_scores_json=payload.panel_scores,
+        logged_by=current_user.id,
     )
     db.add(batch)
     await db.commit()

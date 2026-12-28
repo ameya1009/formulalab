@@ -2,6 +2,7 @@
 
 import io
 import json
+import textwrap
 
 import pandas as pd
 from fastapi import APIRouter
@@ -75,10 +76,10 @@ async def export_pdf(payload: ExportPayload) -> StreamingResponse:
     y -= 20
 
     c.setFont("Helvetica-Oblique", 8)
-    c.drawString(50, y, settings.research_disclaimer[:110])
+    for line in textwrap.wrap(settings.research_disclaimer, width=105):
+        c.drawString(50, y, line)
+        y -= 12
     y -= 12
-    c.drawString(50, y, settings.research_disclaimer[110:])
-    y -= 24
 
     c.setFont("Helvetica-Bold", 10)
     c.drawString(50, y, f"Feasible: {ev.get('feasible')}   |   Score: {ev.get('overall_score')}/100")
@@ -88,20 +89,30 @@ async def export_pdf(payload: ExportPayload) -> StreamingResponse:
     c.drawString(50, y, "Batch Formula:")
     y -= 16
     c.setFont("Helvetica", 9)
-    for row in items[:25]:
+    for row in items:
         line = f"[{row.get('phase')}] {row.get('inci_name')} ({row.get('functional_role')}): {row.get('pct_ww')}%  |  {row.get('grams_per_batch')} g"
-        c.drawString(60, y, line)
+        c.drawString(60, y, line[:105])
         y -= 14
         if y < 60:
             c.showPage()
+            c.setFont("Helvetica", 9)
             y = 750
 
     y -= 10
+    if y < 80:
+        c.showPage()
+        y = 750
     c.setFont("Helvetica-Bold", 9)
     c.drawString(50, y, "INCI Declaration:")
     y -= 14
     c.setFont("Helvetica", 8)
-    c.drawString(50, y, ", ".join(mb.get("inci_declaration", []))[:105])
+    for line in textwrap.wrap(", ".join(mb.get("inci_declaration", [])), width=105):
+        c.drawString(50, y, line)
+        y -= 11
+        if y < 50:
+            c.showPage()
+            c.setFont("Helvetica", 8)
+            y = 750
 
     c.save()
     buf.seek(0)

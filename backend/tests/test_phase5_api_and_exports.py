@@ -73,3 +73,14 @@ async def test_health_and_formulation_api_and_exports() -> None:
         )
         assert bo_resp.status_code == 200
         assert bo_resp.json()["total_trials"] == 6
+
+        # Security check: unauthenticated lab-batch write must fail closed with 401
+        unauth_batch = await client.post("/api/v1/ml/lab-batches", json={"batch_size_g": 100.0})
+        assert unauth_batch.status_code == 401
+
+        # Security check: disallowed upload extension must return 400
+        bad_upload = await client.post(
+            "/api/v1/ingredients/bulk-import",
+            files={"file": ("evil.exe", b"MZ\x90\x00", "application/octet-stream")},
+        )
+        assert bad_upload.status_code == 400

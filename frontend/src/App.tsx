@@ -1,5 +1,5 @@
 import { Beaker, Download, FlaskConical, Moon, Play, Plus, ShieldAlert, Sparkles, Sun, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import {
   bulkImportIngredients,
   exportReport,
@@ -11,10 +11,13 @@ import {
   searchFormulations,
 } from './api/client';
 import { DisclaimerBanner } from './components/DisclaimerBanner';
-import { FormulationCharts } from './components/FormulationCharts';
 import { LatexBlock } from './components/LatexBlock';
 import { ProvenanceModal } from './components/ProvenanceModal';
 import type { FormulationEvaluation, ProvenanceRecord, RoleCandidateOption } from './types/formulalab';
+
+const FormulationCharts = lazy(() =>
+  import('./components/FormulationCharts').then((m) => ({ default: m.FormulationCharts }))
+);
 
 const INITIAL_CANDIDATES: Record<string, RoleCandidateOption[]> = {
   humectant: [
@@ -377,23 +380,23 @@ export function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <DisclaimerBanner />
 
-      <header className="border-b border-slate-200 bg-white px-6 py-4 dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
+      <header className="border-b border-slate-200 bg-white px-4 py-4 sm:px-6 dark:border-slate-800 dark:bg-slate-900">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <Beaker className="h-6 w-6 text-sky-600 dark:text-sky-400" />
+            <Beaker className="h-6 w-6 shrink-0 text-sky-600 dark:text-sky-400" />
             <div>
               <h1 className="text-lg font-bold tracking-tight">FormulaLab</h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Provenance-First Cosmetic Formulation Research Platform
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <nav aria-label="Workspace views" className="flex flex-wrap items-center gap-2">
             {(['results', 'compare', 'ml_lab'] as const).map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+                className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap ${
                   activeTab === tab
                     ? 'bg-sky-600 text-white'
                     : 'border border-slate-200 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800'
@@ -404,12 +407,12 @@ export function App() {
             ))}
             <button
               onClick={toggleTheme}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium whitespace-nowrap hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
             >
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               {darkMode ? 'Light' : 'Dark'}
             </button>
-          </div>
+          </nav>
         </div>
       </header>
 
@@ -535,7 +538,9 @@ export function App() {
             <div className="mb-3 space-y-2">
               {Object.entries(candidates).map(([role, opts]) => (
                 <div key={role} className="rounded border border-slate-200 p-2 text-xs dark:border-slate-800">
-                  <div className="font-semibold uppercase text-slate-500">{role}</div>
+                  <div className="font-semibold uppercase text-slate-500 dark:text-slate-400">
+                    {role.replace(/_/g, '-')}
+                  </div>
                   {opts.map((opt, idx) => (
                     <div key={`${opt.inci_name}-${idx}`} className="mt-1 flex items-center justify-between">
                       <button
@@ -557,12 +562,14 @@ export function App() {
             <div className="space-y-2 border-t border-slate-200 pt-3 text-xs dark:border-slate-800">
               <div className="grid grid-cols-2 gap-2">
                 <input
+                  aria-label="INCI Name"
                   placeholder="INCI Name"
                   value={newInci}
                   onChange={(e) => setNewInci(e.target.value)}
                   className="rounded border border-slate-300 bg-transparent px-2 py-1.5 dark:border-slate-700"
                 />
                 <select
+                  aria-label="Ingredient functional role"
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value)}
                   className="rounded border border-slate-300 bg-transparent px-2 py-1.5 dark:border-slate-700"
@@ -578,6 +585,7 @@ export function App() {
               </div>
               <div className="flex items-center gap-2">
                 <input
+                  aria-label="Minimum concentration percent"
                   type="number"
                   step="0.1"
                   value={newMin}
@@ -586,6 +594,7 @@ export function App() {
                 />
                 <span>to</span>
                 <input
+                  aria-label="Maximum concentration percent"
                   type="number"
                   step="0.1"
                   value={newMax}
@@ -594,7 +603,7 @@ export function App() {
                 />
                 <button
                   onClick={handleAddCandidate}
-                  className="ml-auto flex items-center gap-1 rounded bg-slate-900 px-2.5 py-1 text-white dark:bg-slate-100 dark:text-slate-900"
+                  className="ml-auto flex min-h-[32px] items-center gap-1 rounded bg-slate-900 px-2.5 py-1 text-white dark:bg-slate-100 dark:text-slate-900"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </button>
@@ -603,7 +612,7 @@ export function App() {
                 type="button"
                 onClick={handleFetchAndAddIngredient}
                 disabled={fetchingAuth || !newInci.trim()}
-                className="w-full rounded border border-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+                className="min-h-[36px] w-full rounded border border-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-500 dark:text-emerald-300 dark:hover:bg-emerald-950/40 dark:disabled:border-slate-700 dark:disabled:text-slate-400"
               >
                 {fetchingAuth
                   ? 'Fetching PubChem / INCIDecoder / FDA...'
@@ -669,6 +678,8 @@ export function App() {
                   <label>
                     <span className="text-slate-500">Measured pH</span>
                     <input
+                      type="number"
+                      step="0.1"
                       value={labPh}
                       onChange={(e) => setLabPh(e.target.value)}
                       className="mt-1 w-full rounded border border-slate-300 bg-transparent px-2 py-1.5 dark:border-slate-700"
@@ -677,6 +688,8 @@ export function App() {
                   <label>
                     <span className="text-slate-500">Viscosity (cP)</span>
                     <input
+                      type="number"
+                      step="10"
                       value={labVisc}
                       onChange={(e) => setLabVisc(e.target.value)}
                       className="mt-1 w-full rounded border border-slate-300 bg-transparent px-2 py-1.5 dark:border-slate-700"
@@ -958,7 +971,15 @@ export function App() {
               </div>
 
               {/* Interactive Visualizations */}
-              <FormulationCharts selected={selected} allResults={results} darkMode={darkMode} />
+              <Suspense
+                fallback={
+                  <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+                    Loading interactive charts…
+                  </div>
+                }
+              >
+                <FormulationCharts selected={selected} allResults={results} darkMode={darkMode} />
+              </Suspense>
 
               {/* Auditable LaTeX Equations */}
               <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
