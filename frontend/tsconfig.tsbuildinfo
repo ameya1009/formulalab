@@ -1,1 +1,0 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/plotly-dist.d.ts","./src/api/client.ts","./src/components/disclaimerbanner.tsx","./src/components/formulationcharts.tsx","./src/components/latexblock.tsx","./src/components/plotlychart.tsx","./src/components/provenancemodal.tsx","./src/types/formulalab.ts"],"version":"5.9.3"}
